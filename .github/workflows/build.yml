@@ -1,4 +1,4 @@
-name: Build Windows EXE with Nuitka
+name: Build Windows EXE
 
 on:
   push:
@@ -15,14 +15,26 @@ jobs:
       with:
         python-version: '3.11'
 
-    - name: Install Nuitka
-      run: pip install nuitka
+    - name: Install PyInstaller
+      run: pip install pyinstaller
 
-    - name: Build EXE with Nuitka
-      run: python -m nuitka --onefile --enable-plugin=tk-inter --windows-disable-console --assume-yes-for-downloads leitner.py
+    - name: Find Tcl/Tk directories
+      run: |
+        python -c "import tkinter; print(tkinter.Tcl().eval('info library'))"
+        python -c "import tkinter; print(tkinter.Tk().tk.eval('set tk_library'))"
+      shell: bash
+
+    - name: Build EXE with PyInstaller
+      run: |
+        pyinstaller --onefile --windowed --name "LeitnerApp" ^
+          --add-data "C:\hostedtoolcache\windows\Python\3.11.*\x64\tcl\tcl8.6;tcl" ^
+          --add-data "C:\hostedtoolcache\windows\Python\3.11.*\x64\tcl\tk8.6;tk" ^
+          --hidden-import tkinter --hidden-import _tkinter ^
+          leitner.py
+      shell: cmd
 
     - name: Upload EXE
       uses: actions/upload-artifact@v4
       with:
         name: LeitnerApp
-        path: leitner.exe
+        path: dist/LeitnerApp.exe
